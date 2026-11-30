@@ -13,6 +13,7 @@
     "search:stop": "turbo run search:stop"
   },
   "devDependencies": {
+    "@papidev/toolkit": "github:Papidev/toolkit#dce0396657697bf98564f7c3dbcb69c0601e5267",
     "turbo": "^2.6.0"
   }
 }

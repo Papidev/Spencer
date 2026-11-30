@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@papidev/toolkit':
+        specifier: github:Papidev/toolkit#dce0396657697bf98564f7c3dbcb69c0601e5267
+        version: https://codeload.github.com/Papidev/toolkit/tar.gz/dce0396657697bf98564f7c3dbcb69c0601e5267
       turbo:
         specifier: ^2.6.0
         version: 2.11.11
@@ -432,6 +435,10 @@ packages:
 
   '@open-draft/until@2.1.0':
     resolution: {integrity: sha512-U69T3ItWHvLwGg5eJ0n3I62nWuE6ilHlmz7zM0npLBRvPRd7e6NYmg54vvRtP5mZG7kZqZCFVdsTWo7BPtBujg==}
+
+  '@papidev/toolkit@https://codeload.github.com/Papidev/toolkit/tar.gz/dce0396657697bf98564f7c3dbcb69c0601e5267':
+    resolution: {tarball: https://codeload.github.com/Papidev/toolkit/tar.gz/dce0396657697bf98564f7c3dbcb69c0601e5267}
+    version: 0.1.0
 
   '@rolldown/pluginutils@1.1.0':
     resolution: {integrity: sha512-K+NU2HDCEem4sClgHH4ZZXwdJeNFkJo+hRk479DIwdIviAPN2hFJH1KHHwg8CxHQXvi0M5XY4deTXINfIiSG6w==}
@@ -2286,6 +2293,8 @@ snapshots:
       outvariant: 1.4.3
 
   '@open-draft/until@2.1.0': {}
+
+  '@papidev/toolkit@https://codeload.github.com/Papidev/toolkit/tar.gz/dce0396657697bf98564f7c3dbcb69c0601e5267': {}
 
   '@rolldown/pluginutils@1.1.0': {}
 
