@@ -455,6 +455,7 @@ class EnrichmentWorker:
         self.wake = asyncio.Event()
         self.categories = CategoryWorker(engine, research)
         self.illustrations = IllustrationWorker(engine, research)
+        self.paused_until = 0.0
 
     def resume(self) -> None:
         self.categories.resume()
@@ -471,6 +472,8 @@ class EnrichmentWorker:
             session.commit()
 
     async def run_once(self) -> bool:
+        if time.time() < self.paused_until:
+            return False
         with Session(self.engine) as session:
             product = session.scalar(
                 select(Product)
@@ -499,8 +502,15 @@ class EnrichmentWorker:
             session.commit()
         result = None
         error = ""
+        offline = False
         try:
             result = await self.research.research(labels, categories)
+        except httpx.ConnectError:
+            # Ollama or SearXNG is not running: pause the queue instead of
+            # burning every product's retry budget on a hopeless search.
+            logger.warning("Search services unreachable; pausing product search for 60s")
+            self.paused_until = time.time() + 60
+            offline = True
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError, SearchUnavailable):
             logger.warning("Product search failed for product %s", product_id, exc_info=False)
             error = "Ricerca non riuscita. Controlla Ollama e il servizio di ricerca e riprova."
@@ -510,6 +520,11 @@ class EnrichmentWorker:
             product = session.get(Product, product_id)
             if product is None or product.search_revision != revision:
                 return True
+            if offline:
+                product.search_status = "pending"
+                product.search_attempts -= 1
+                session.commit()
+                return False
             if error:
                 product.search_error = error
                 product.search_status = "retry" if product.search_attempts < 3 else "failed"
