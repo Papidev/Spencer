@@ -122,6 +122,30 @@ def test_manual_correction_during_research_wins_without_losing_other_details(
     engine.dispose()
 
 
+def test_unreachable_services_pause_search_without_spending_attempts(
+    client: TestClient, receipt_pdf: bytes, tmp_path: Path
+) -> None:
+    client.post("/api/receipts", files={"file": ("test.pdf", receipt_pdf)})
+    engine = database_engine(tmp_path)
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    worker = EnrichmentWorker(
+        engine, ProductResearch(httpx.AsyncClient(transport=httpx.MockTransport(refuse)))
+    )
+    assert asyncio.run(worker.run_once()) is False
+    assert asyncio.run(worker.run_once()) is False  # paused: no second product is tried
+    with Session(engine) as session:
+        products = session.query(Product).all()
+        assert all(p.search_attempts == 0 for p in products)
+        assert all(p.search_status == "pending" for p in products)
+    worker.paused_until = 0
+    worker.research = research_client()
+    assert asyncio.run(worker.run_once())
+    engine.dispose()
+
+
 def test_failures_are_bounded_persistent_and_resume_on_restart(
     client: TestClient, receipt_pdf: bytes, tmp_path: Path
 ) -> None:
