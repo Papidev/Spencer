@@ -43,7 +43,7 @@ test("overview and monthly chart show actual out-of-pocket spending; visits coun
   expect(overview.receipts.value).toHaveLength(1);
   expect(overview.paid.value).toBe(800);
   expect(overview.monthlyOption.value.series).toHaveLength(1);
-  expect(overview.monthlyOption.value.series[0].data).toEqual([8]);
+  expect(overview.monthlyOption.value.series[0].data).toEqual([{ value: 8, month: "2026-11" }]);
   expect(overview.topProducts.value[0].visits.size).toBe(1);
   expect(overview.categories.value).toEqual([["Non categorizzato", 3000]]);
   overview.period.value = "2026-10";
