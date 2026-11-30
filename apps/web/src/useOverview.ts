@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { useSpending } from "./store";
-import { money } from "./api";
+import { dateLabel, money } from "./api";
 
 export const useOverview = () => {
   const { state, purchases } = useSpending();
@@ -16,6 +16,7 @@ export const useOverview = () => {
       .sort()
       .reverse(),
   );
+  const selectedMonth = ref("");
   const receipts = computed(() =>
     state.value.receipts.filter(
       (receipt) =>
@@ -112,12 +113,52 @@ export const useOverview = () => {
           type: "bar",
           barMaxWidth: 42,
           itemStyle: { color: "#29634f", borderRadius: [5, 5, 0, 0] },
-          data: entries.map(([, value]) => value / 100),
+          cursor: "pointer",
+          data: entries.map(([month, value]) => ({ value: value / 100, month })),
+        },
+      ],
+    };
+  });
+  const receiptsOption = computed(() => {
+    const list = state.value.receipts
+      .filter(
+        (r) => r.status === "imported" && r.date?.startsWith(selectedMonth.value),
+      )
+      .sort((a, b) => a.date!.localeCompare(b.date!));
+    return {
+      animationDuration: 400,
+      textStyle: { fontFamily: "inherit", color: "#7e8982" },
+      tooltip: {
+        trigger: "axis",
+        valueFormatter: (value: unknown) => money(Number(value) * 100),
+      },
+      grid: { left: 54, right: 22, top: 18, bottom: 40 },
+      xAxis: {
+        type: "category",
+        data: list.map((r) => dateLabel(r.date)),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { margin: 16 },
+      },
+      yAxis: {
+        type: "value",
+        splitLine: { lineStyle: { color: "#edf0eb", type: "dashed" } },
+        axisLabel: { formatter: "{value} €" },
+      },
+      series: [
+        {
+          name: "Spesa",
+          type: "bar",
+          barMaxWidth: 42,
+          itemStyle: { color: "#4f9a7e", borderRadius: [5, 5, 0, 0] },
+          data: list.map((r) => r.paid_cents / 100),
         },
       ],
     };
   });
   return {
+    selectedMonth,
+    receiptsOption,
     period,
     months,
     receipts,

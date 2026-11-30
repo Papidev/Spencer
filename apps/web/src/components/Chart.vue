@@ -20,12 +20,14 @@ use([
   SVGRenderer,
 ]);
 const props = defineProps<{ option: EChartsCoreOption; label: string }>();
+const emit = defineEmits<{ select: [data: unknown] }>();
 const element = ref<HTMLDivElement>();
 let chart: ECharts | undefined;
 let observer: ResizeObserver | undefined;
 onMounted(() => {
   chart = init(element.value!, undefined, { renderer: "svg" });
   chart.setOption(props.option);
+  chart.on("click", (params) => emit("select", params.data));
   observer = new ResizeObserver(() => chart?.resize());
   observer.observe(element.value!);
 });

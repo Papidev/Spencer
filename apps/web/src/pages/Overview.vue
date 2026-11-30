@@ -18,6 +18,8 @@ const {
   topProducts,
   categories,
   monthlyOption,
+  selectedMonth,
+  receiptsOption,
 } = useOverview();
 </script>
 
@@ -76,11 +78,32 @@ const {
         <Chart
           :option="monthlyOption"
           label="Esborso effettivo mensile in euro"
+          @select="(d) => (selectedMonth = (d as { month: string }).month)"
         />
         <p class="panel-footnote">
-          Ogni mese include solo gli scontrini caricati. I mesi incompleti non
+          Clicca su un mese per vederne gli scontrini. Ogni mese include solo gli scontrini caricati. I mesi incompleti non
           sono previsioni.
         </p>
+        <template v-if="selectedMonth">
+          <div class="panel-heading">
+            <h2>
+              Spese di
+              {{
+                new Intl.DateTimeFormat("it-IT", {
+                  month: "long",
+                  year: "numeric",
+                }).format(new Date(`${selectedMonth}-01T12:00:00`))
+              }}
+            </h2>
+            <button class="text-button" @click="selectedMonth = ''">
+              Chiudi
+            </button>
+          </div>
+          <Chart
+            :option="receiptsOption"
+            label="Esborso per scontrino nel mese selezionato"
+          />
+        </template>
       </section>
       <section class="panel category-panel">
         <div class="panel-heading">
