@@ -18,6 +18,7 @@ def classification_client(
     *,
     unavailable: bool = False,
     on_selection: Callable[[], object] | None = None,
+    generic: bool = False,
 ) -> ProductResearch:
     def respond(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/tags":
@@ -25,14 +26,14 @@ def classification_client(
         # Category classification must not call a search engine or retrieve product pages.
         assert request.url.path == "/api/chat"
         payload = json.loads(request.content)
-        assert list(payload["format"]["properties"]) == ["category_id", "kind"]
+        assert list(payload["format"]["properties"]) == ["category_id", "kind", "generic"]
         assert "LATTE TEST 1L" in payload["messages"][1]["content"]
         if on_selection:
             on_selection()
         if unavailable:
             return httpx.Response(503)
         return httpx.Response(
-            200, json={"message": {"content": json.dumps({"category_id": category_id, "kind": "fixed"})}}
+            200, json={"message": {"content": json.dumps({"category_id": category_id, "kind": "fixed", "generic": generic})}}
         )
 
     return ProductResearch(httpx.AsyncClient(transport=httpx.MockTransport(respond)))
@@ -89,7 +90,8 @@ def test_existing_categories_and_manual_empty_category_are_not_processed(
         products = session.query(Product).order_by(Product.id).all()
         products[0].category_id = 1
         products[0].kind = "fixed"
-        products[1].manual_fields = '["category_id", "kind"]'
+        products[0].reviewed = True
+        products[1].manual_fields = '["category_id", "kind", "name"]'
         products[2].category_status = "not_found"
         session.commit()
     worker = CategoryWorker(engine, classification_client(2))
@@ -176,4 +178,36 @@ def test_classifies_sales_type_with_existing_category(
     assert product["category_id"] == 1
     assert product["kind"] == ("variable_weight" if manual_edit else "fixed")
     assert ("kind" in product["manual_fields"]) == manual_edit
+    engine.dispose()
+
+
+@pytest.mark.parametrize("generic,category_id", [(True, 1), (False, 1), (True, None)])
+def test_generic_label_with_category_is_confirmed_automatically(
+    client: TestClient, receipt_pdf: bytes, tmp_path: Path, generic: bool, category_id: int | None
+) -> None:
+    client.post("/api/receipts", files={"file": ("test.pdf", receipt_pdf)})
+    engine = database_engine(tmp_path)
+    with Session(engine) as session:
+        product = session.get(Product, 1)
+        assert product is not None
+        product.category_id = 1
+        product.kind = "fixed"
+        product.category_status = "done"
+        session.commit()
+    worker = CategoryWorker(engine, classification_client(category_id, generic=generic))
+    worker.resume()
+    # Already categorized but unconfirmed products are still checked once.
+    with Session(engine) as session:
+        product = session.get(Product, 1)
+        assert product is not None
+        product.category_status = "pending"
+        if category_id is None:
+            product.category_id = None
+        session.commit()
+    assert asyncio.run(worker.run_once())
+    product = client.get("/api/state").json()["products"][0]
+    confirmed = generic and category_id is not None
+    assert product["reviewed"] == confirmed
+    assert product["confirmation"] == ("automatic" if confirmed else "")
+    assert product["name"] == "LATTE TEST 1L"
     engine.dispose()

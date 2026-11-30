@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class CategoryResearch(Protocol):
     async def classify_product(
         self, labels: list[str], categories: dict[int, str]
-    ) -> tuple[int | None, ProductKind]: ...
+    ) -> tuple[int | None, ProductKind, bool]: ...
 
 
 class CategoryWorker:
@@ -29,8 +29,10 @@ class CategoryWorker:
         with Session(self.engine) as session:
             for product in session.scalars(select(Product)):
                 protected = json.loads(product.manual_fields)
-                if (product.category_id is not None or "category_id" in protected) and (
-                    product.kind != "unknown" or "kind" in protected
+                if (
+                    (product.category_id is not None or "category_id" in protected)
+                    and (product.kind != "unknown" or "kind" in protected)
+                    and (product.reviewed or "name" in protected)
                 ):
                     product.category_status = "done"
                 elif product.category_status in ("running", "retry", "failed"):
@@ -45,7 +47,8 @@ class CategoryWorker:
                 select(Product)
                 .where(
                     (Product.category_id.is_(None) & ~Product.manual_fields.contains('"category_id"'))
-                    | ((Product.kind == "unknown") & ~Product.manual_fields.contains('"kind"')),
+                    | ((Product.kind == "unknown") & ~Product.manual_fields.contains('"kind"'))
+                    | (~Product.reviewed & ~Product.manual_fields.contains('"name"')),
                     Product.category_status.in_(("pending", "retry")),
                     Product.category_after <= time.time(),
                     Product.id.in_(
@@ -65,9 +68,10 @@ class CategoryWorker:
             session.commit()
         category_id = None
         kind: ProductKind = "unknown"
+        generic = False
         failed = False
         try:
-            category_id, kind = await self.research.classify_product(labels, categories)
+            category_id, kind, generic = await self.research.classify_product(labels, categories)
         except Exception:
             logger.warning("Category classification failed for product %s", product_id, exc_info=False)
             failed = True
@@ -79,7 +83,8 @@ class CategoryWorker:
             protected = json.loads(product.manual_fields)
             needs_category = product.category_id is None and "category_id" not in protected
             needs_kind = product.kind == "unknown" and "kind" not in protected
-            if not needs_category and not needs_kind:
+            needs_confirmation = not product.reviewed and "name" not in protected
+            if not needs_category and not needs_kind and not needs_confirmation:
                 product.category_status = "done"
             elif failed:
                 product.category_status = "retry" if product.category_attempts < 3 else "failed"
@@ -92,6 +97,10 @@ class CategoryWorker:
                     product.category_id = category_id
                 if needs_kind:
                     product.kind = kind
+                if needs_confirmation and generic and product.category_id is not None:
+                    # A plain generic label (e.g. PEPERONI MISTI) is already a complete name.
+                    product.reviewed = True
+                    product.confirmation = "automatic"
                 product.category_status = (
                     "not_found" if needs_category and category_id is None else "done"
                 )

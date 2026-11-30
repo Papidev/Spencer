@@ -47,6 +47,7 @@ class ProductMatch(BaseModel):
 class ProductClassification(BaseModel):
     category_id: int | None
     kind: ProductKind
+    generic: bool = Field(strict=True)
 
 
 class PackagingCheck(BaseModel):
@@ -228,7 +229,7 @@ class ProductResearch:
 
     async def classify_product(
         self, labels: list[str], categories: dict[int, str]
-    ) -> tuple[int | None, ProductKind]:
+    ) -> tuple[int | None, ProductKind, bool]:
         choice = ProductClassification.model_validate_json(
             await self.chat(
                 "Assegna una categoria al tipo di prodotto descritto sullo scontrino. "
@@ -242,6 +243,9 @@ class ProductResearch:
                 "formati fissi riconoscibili dalla descrizione (es. PASTA 500 G). Un peso "
                 "su carne o formaggio da banco può indicare la quantità pesata, non il "
                 "formato. Usa unknown se non puoi distinguere i due casi. "
+                "generic=true SOLO se la descrizione è già il nome comune, completo e "
+                "leggibile di un prodotto generico senza marca (es. PEPERONI MISTI, BANANE, "
+                "ZUCCHINE); false se contiene abbreviazioni, marche, codici o è ambigua. "
                 f"Descrizioni: {json.dumps(labels, ensure_ascii=False)}\n"
                 f"Categorie disponibili: {json.dumps(categories, ensure_ascii=False)}",
                 ProductClassification.model_json_schema(),
@@ -249,7 +253,7 @@ class ProductResearch:
         )
         if choice.category_id is not None and choice.category_id not in categories:
             raise ValueError("Categoria restituita dal modello non valida.")
-        return choice.category_id, choice.kind
+        return choice.category_id, choice.kind, choice.generic
 
     async def packaged_image(self, content: bytes) -> bool:
         return PackagingCheck.model_validate_json(
