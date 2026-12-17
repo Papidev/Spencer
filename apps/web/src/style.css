@@ -1370,3 +1370,44 @@ input::placeholder {
 .background-work:hover {
   color: inherit;
 }
+.background-work a,
+.background-work .text-button {
+  color: inherit;
+  text-align: left;
+  padding: 0;
+}
+.activity-dialog {
+  width: min(720px, calc(100vw - 35px));
+}
+.activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 25px 20px;
+  height: min(60vh, 520px);
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.activity-list li {
+  display: flex;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.activity-list time {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.activity-ok span {
+  color: #29634f;
+}
+.activity-warn span {
+  color: var(--orange);
+}
+.activity-error span {
+  color: #b3392f;
+}
+.activity-empty {
+  color: var(--muted);
+}

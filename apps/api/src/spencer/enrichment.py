@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from spencer import activity
 from spencer.categorization import CategoryWorker
 from spencer.database import Alias, Category, Product, ProductKind, Purchase
 from spencer.illustrations import IllustrationWorker
@@ -360,6 +361,8 @@ class ProductResearch:
                 SearchQuery.model_json_schema(),
             )
         )
+        name = labels[0] if labels else "prodotto"
+        activity.log(f"«{name}»: cerco sul web «{query.query}»")
         response = await self.client.get(
             f"{self.search_url}/search",
             params={
@@ -398,6 +401,7 @@ class ProductResearch:
             candidates.append(candidate)
             if len(candidates) == 5:
                 break
+        activity.log(f"«{name}»: letti {len(candidates)} risultati, chiedo al modello quale scegliere")
         if not candidates:
             if data.get("unresponsive_engines"):
                 raise SearchUnavailable("I motori di ricerca non sono disponibili. Riproveremo.")
@@ -495,7 +499,7 @@ class EnrichmentWorker:
             product.search_status = "running"
             product.search_attempts += 1
             product.search_error = ""
-            product_id, revision = product.id, product.search_revision
+            product_id, revision, attempt = product.id, product.search_revision, product.search_attempts
             labels = list(
                 session.scalars(select(Alias.label).where(Alias.product_id == product.id))
             )
@@ -503,6 +507,8 @@ class EnrichmentWorker:
                 category.id: category.name for category in session.scalars(select(Category))
             }
             session.commit()
+        name = labels[0] if labels else f"prodotto {product_id}"
+        activity.log(f"«{name}»: inizio la ricerca dei dettagli")
         result = None
         error = ""
         offline = False
@@ -514,9 +520,13 @@ class EnrichmentWorker:
             logger.warning("Local services unavailable; pausing product search for 60s")
             self.paused_until = time.time() + PAUSE_SECONDS
             offline = True
+            activity.log(
+                "Ollama o il servizio di ricerca non risponde: pausa di 1 minuto", "warn"
+            )
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError, SearchUnavailable):
             logger.warning("Product search failed for product %s", product_id, exc_info=False)
             error = "Ricerca non riuscita. Controlla Ollama e il servizio di ricerca e riprova."
+            activity.log(f"«{name}»: ricerca non riuscita (tentativo {attempt})", "error")
         with Session(self.engine) as session:
             # Serialize this short write with manual edits; never hold a DB lock during research.
             session.connection().exec_driver_sql("BEGIN IMMEDIATE")
@@ -534,6 +544,7 @@ class EnrichmentWorker:
                 product.search_after = time.time() + 60 * product.search_attempts
             elif result is None:
                 product.search_status = "not_found"
+                activity.log(f"«{name}»: nessun risultato compatibile, non identificato", "warn")
             else:
                 protected = set(json.loads(product.manual_fields))
                 for field in DETAIL_FIELDS:
@@ -551,6 +562,11 @@ class EnrichmentWorker:
                 product.reviewed = True
                 product.confirmation = "manual" if "name" in protected else "automatic"
                 product.search_status = "matched"
+                detail = " · ".join(x for x in (result["brand"], result["pack_size"]) if x)
+                activity.log(
+                    f"«{name}»: identificato come {result['name']}" + (f" ({detail})" if detail else ""),
+                    "ok",
+                )
             session.commit()
         return True
 

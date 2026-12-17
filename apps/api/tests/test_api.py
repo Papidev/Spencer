@@ -160,3 +160,13 @@ def test_product_kind_is_validated_persisted_and_reused(
         assert "kind" in state["products"][0]["manual_fields"]
         assert len(state["products"]) == len(before["products"])
         assert state["purchases"][:4] == before["purchases"]
+
+
+def test_activity_log_returns_only_new_events(client) -> None:
+    from spencer import activity
+
+    activity.log("uno")
+    first = client.get("/api/activity").json()
+    assert first[-1]["text"] == "uno"
+    activity.log("due", "ok")
+    assert [e["text"] for e in client.get(f"/api/activity?after={first[-1]['id']}").json()] == ["due"]

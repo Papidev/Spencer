@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from spencer import activity
 from spencer.database import Alias, Product, Purchase
 from spencer.offline import OFFLINE, PAUSE_SECONDS
 
@@ -139,6 +140,7 @@ class IllustrationWorker:
                     }
                 )
             session.commit()
+        activity.log(f"Scelgo il disegno per {len(snapshots)} prodotti")
         try:
             batch = IllustrationBatch.model_validate_json(
                 await self.research.chat(
@@ -177,6 +179,7 @@ class IllustrationWorker:
         except OFFLINE:
             logger.warning("Ollama unavailable; pausing illustrations for 60s")
             self.paused_until = time.time() + PAUSE_SECONDS
+            activity.log("Ollama non risponde: pausa di 1 minuto", "warn")
             with Session(self.engine) as session:
                 session.connection().exec_driver_sql("BEGIN IMMEDIATE")
                 for product in session.scalars(select(Product).where(Product.id.in_(snapshots))):
@@ -186,6 +189,7 @@ class IllustrationWorker:
             return False
         except Exception:
             logger.warning("Illustration selection failed for product batch", exc_info=False)
+            activity.log("Scelta dei disegni non riuscita, riprovo più tardi", "error")
             return True
         with Session(self.engine) as session:
             session.connection().exec_driver_sql("BEGIN IMMEDIATE")
@@ -196,6 +200,7 @@ class IllustrationWorker:
                     and (current.search_revision, current.name) == snapshots[choice.product_id]
                 ):
                     current.illustration = choice.illustration
+                    activity.log(f"«{snapshots[choice.product_id][1]}»: disegno {choice.illustration}", "ok")
             session.commit()
         return True
 

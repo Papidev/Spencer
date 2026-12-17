@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import {
   LayoutDashboard,
   ReceiptText,
@@ -9,9 +9,11 @@ import {
 } from "lucide-vue-next";
 import { useSpending } from "./store";
 import { useProductSearch } from "./useProductSearch";
+import ActivityLog from "./components/ActivityLog.vue";
 
 const { products, reload, pending, error, notice, loading } = useSpending();
 const { waiting, categorizing, illustrating } = useProductSearch();
+const showLog = ref(false);
 onMounted(reload);
 const polling = setInterval(() => {
   if (
@@ -51,18 +53,15 @@ onUnmounted(() => clearInterval(polling));
           ></RouterLink
         >
       </nav>
-      <RouterLink
-        v-if="waiting || categorizing || illustrating"
-        :to="{ path: '/prodotti', query: { lavorazione: '1' } }"
-        class="background-work"
-        role="status"
-      >
+      <div v-if="waiting || categorizing || illustrating" class="background-work" role="status">
         <strong>Elaborazione in corso</strong>
         <span v-if="waiting">Ricerca dettagli: {{ waiting }}</span>
         <span v-if="categorizing">Categorie: {{ categorizing }}</span>
         <span v-if="illustrating">Illustrazioni: {{ illustrating }}</span>
-        <span>Vedi dettaglio →</span>
-      </RouterLink>
+        <button class="text-button" @click="showLog = true">Vedi log in diretta →</button>
+        <RouterLink :to="{ path: '/prodotti', query: { lavorazione: '1' } }">Prodotti coinvolti →</RouterLink>
+      </div>
+      <ActivityLog v-if="showLog" @close="showLog = false" />
     </aside>
     <div class="main-shell">
       <main>

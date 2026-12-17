@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from spencer import activity
 from spencer.database import Alias, Category, Product, ProductKind, Purchase
 from spencer.offline import OFFLINE, PAUSE_SECONDS
 
@@ -70,6 +71,8 @@ class CategoryWorker:
             labels = list(session.scalars(select(Alias.label).where(Alias.product_id == product.id)))
             categories = {c.id: c.name for c in session.scalars(select(Category))}
             session.commit()
+        name = labels[0] if labels else f"prodotto {product_id}"
+        activity.log(f"«{name}»: scelgo categoria e tipo di vendita")
         category_id = None
         kind: ProductKind = "unknown"
         generic = False
@@ -80,9 +83,11 @@ class CategoryWorker:
             logger.warning("Ollama unavailable; pausing category classification for 60s")
             self.paused_until = time.time() + PAUSE_SECONDS
             offline = True
+            activity.log("Ollama non risponde: pausa di 1 minuto", "warn")
         except Exception:
             logger.warning("Category classification failed for product %s", product_id, exc_info=False)
             failed = True
+            activity.log(f"«{name}»: classificazione non riuscita", "error")
         with Session(self.engine) as session:
             session.connection().exec_driver_sql("BEGIN IMMEDIATE")
             product = session.get(Product, product_id)
@@ -115,5 +120,13 @@ class CategoryWorker:
                 product.category_status = (
                     "not_found" if needs_category and category_id is None else "done"
                 )
+                if needs_category and category_id is None:
+                    activity.log(f"«{name}»: nessuna categoria adatta", "warn")
+                else:
+                    activity.log(
+                        f"«{name}»: categoria {categories.get(category_id, 'invariata') if category_id is not None else 'invariata'}, "
+                        f"tipo {kind}",
+                        "ok",
+                    )
             session.commit()
         return True
