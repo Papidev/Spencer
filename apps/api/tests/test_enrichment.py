@@ -136,6 +136,9 @@ def test_unreachable_services_pause_search_without_spending_attempts(
     )
     assert asyncio.run(worker.run_once()) is False
     assert asyncio.run(worker.run_once()) is False  # paused: no second product is tried
+    worker.paused_until = 0
+    worker.research = research_client(cloud=True)  # model missing locally: also an outage
+    assert asyncio.run(worker.run_once()) is False
     with Session(engine) as session:
         products = session.query(Product).all()
         assert all(p.search_attempts == 0 for p in products)
@@ -231,7 +234,7 @@ def test_partial_manual_update_and_explicit_replacement(
 
 
 def test_cloud_model_is_rejected() -> None:
-    from spencer.enrichment import SearchUnavailable
+    from spencer.offline import SearchUnavailable
 
     with pytest.raises(SearchUnavailable):
         asyncio.run(research_client(cloud=True).research(["LATTE"], {1: "Latticini"}))

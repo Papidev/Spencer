@@ -22,13 +22,10 @@ from sqlalchemy.orm import Session
 from spencer.categorization import CategoryWorker
 from spencer.database import Alias, Category, Product, ProductKind, Purchase
 from spencer.illustrations import IllustrationWorker
+from spencer.offline import OFFLINE, PAUSE_SECONDS, ModelUnavailable, SearchUnavailable
 
 logger = logging.getLogger(__name__)
 DETAIL_FIELDS = ("name", "brand", "pack_size", "image_url", "category_id", "kind")
-
-
-class SearchUnavailable(Exception):
-    pass
 
 
 class SearchQuery(BaseModel):
@@ -177,7 +174,7 @@ class ProductResearch:
             or model.get("remote_model")
             or "cloud" in self.model
         ):
-            raise SearchUnavailable("Il modello Ollama locale non è disponibile.")
+            raise ModelUnavailable("Il modello Ollama locale non è disponibile.")
         async with self.model_lock:
             response = await self.client.post(
                 f"{self.ollama_url}/api/chat",
@@ -505,11 +502,11 @@ class EnrichmentWorker:
         offline = False
         try:
             result = await self.research.research(labels, categories)
-        except httpx.ConnectError:
-            # Ollama or SearXNG is not running: pause the queue instead of
-            # burning every product's retry budget on a hopeless search.
-            logger.warning("Search services unreachable; pausing product search for 60s")
-            self.paused_until = time.time() + 60
+        except OFFLINE:
+            # Ollama or SearXNG is not running, or the model is missing: pause the
+            # queue instead of burning every product's retry budget on a hopeless search.
+            logger.warning("Local services unavailable; pausing product search for 60s")
+            self.paused_until = time.time() + PAUSE_SECONDS
             offline = True
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError, SearchUnavailable):
             logger.warning("Product search failed for product %s", product_id, exc_info=False)

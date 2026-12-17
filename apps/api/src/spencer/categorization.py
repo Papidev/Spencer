@@ -10,6 +10,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from spencer.database import Alias, Category, Product, ProductKind, Purchase
+from spencer.offline import OFFLINE, PAUSE_SECONDS
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ class CategoryWorker:
     def __init__(self, engine: Engine, research: CategoryResearch) -> None:
         self.engine = engine
         self.research = research
+        self.paused_until = 0.0
 
     def resume(self) -> None:
         with Session(self.engine) as session:
@@ -42,6 +44,8 @@ class CategoryWorker:
             session.commit()
 
     async def run_once(self) -> bool:
+        if time.time() < self.paused_until:
+            return False
         with Session(self.engine) as session:
             product = session.scalar(
                 select(Product)
@@ -69,9 +73,13 @@ class CategoryWorker:
         category_id = None
         kind: ProductKind = "unknown"
         generic = False
-        failed = False
+        failed = offline = False
         try:
             category_id, kind, generic = await self.research.classify_product(labels, categories)
+        except OFFLINE:
+            logger.warning("Ollama unavailable; pausing category classification for 60s")
+            self.paused_until = time.time() + PAUSE_SECONDS
+            offline = True
         except Exception:
             logger.warning("Category classification failed for product %s", product_id, exc_info=False)
             failed = True
@@ -86,6 +94,9 @@ class CategoryWorker:
             needs_confirmation = not product.reviewed and "name" not in protected
             if not needs_category and not needs_kind and not needs_confirmation:
                 product.category_status = "done"
+            elif offline:
+                product.category_status = "pending"
+                product.category_attempts -= 1
             elif failed:
                 product.category_status = "retry" if product.category_attempts < 3 else "failed"
                 product.category_after = time.time() + 60 * product.category_attempts
