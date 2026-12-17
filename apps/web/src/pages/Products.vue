@@ -179,7 +179,7 @@ watch(
                 <ProductIdentity :product="product" :original="state.aliases.filter((alias) => alias.product_id === product.id).map((alias) => alias.label).join(' · ')" />
                 <small>{{ productSearchLabel(product) }}</small>
               </button>
-              <small v-if="product.search_error" class="text-error">{{ product.search_error }}</small>
+              <small v-if="product.search_error && ['retry', 'failed'].includes(product.search_status ?? '')" class="text-error">{{ product.search_error }}</small>
             </td>
             <td data-label="Categoria">
               {{

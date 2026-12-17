@@ -35,6 +35,9 @@ export const useProductSearch = () => {
       ["pending", "running", "retry"].includes(product.category_status ?? ""),
     ).length,
   );
+  const illustrating = computed(
+    () => products.value.filter((product) => product.illustration_pending).length,
+  );
   const available = computed(() =>
     products.value.filter((product) =>
       ["idle", "failed"].includes(product.search_status ?? "idle"),
@@ -47,5 +50,5 @@ export const useProductSearch = () => {
     if (await mutate("/products/search", "POST"))
       notice.value = "Ricerca dei dettagli avviata. Puoi continuare a usare Spencer.";
   };
-  return { waiting, categorizing, available, unidentified, search, busy };
+  return { waiting, categorizing, illustrating, available, unidentified, search, busy };
 };

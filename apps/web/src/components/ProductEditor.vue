@@ -74,7 +74,7 @@ const save = async () => {
       <ProductImage :product-id="product.id" :url="product.image_url" :illustration="product.illustration" :category-id="product.category_id" :name="product.name" />
       <div>
         <p>{{ productSearchLabel(product) }}</p>
-        <p v-if="product.search_error" class="text-error" role="status">
+        <p v-if="product.search_error && ['retry', 'failed'].includes(product.search_status ?? '')" class="text-error" role="status">
           {{ product.search_error }}
         </p>
         <a
