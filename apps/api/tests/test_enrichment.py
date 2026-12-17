@@ -9,7 +9,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from spencer.database import Product, database_engine
-from spencer.enrichment import EnrichmentWorker, ProductPage, ProductResearch, public_url
+from spencer.enrichment import (
+    EnrichmentWorker,
+    ProductClassification,
+    ProductPage,
+    ProductResearch,
+    public_url,
+)
 
 
 def research_client(
@@ -375,3 +381,8 @@ def test_match_without_category_preserves_receipt_category(
     assert product["category_id"] == dairy
     assert product["search_status"] == "matched"
     engine.dispose()
+
+
+def test_classification_treats_null_kind_as_unknown() -> None:
+    choice = ProductClassification.model_validate_json('{"category_id":8,"kind":null,"generic":false}')
+    assert choice.kind == "unknown"

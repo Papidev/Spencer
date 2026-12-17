@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -45,6 +45,12 @@ class ProductClassification(BaseModel):
     category_id: int | None
     kind: ProductKind
     generic: bool = Field(strict=True)
+
+    @field_validator("kind", mode="before")
+    @classmethod
+    def null_kind_is_unknown(cls, value: Any) -> Any:
+        # The model sometimes copies a null from the prompt example.
+        return "unknown" if value is None else value
 
 
 class PackagingCheck(BaseModel):
@@ -209,7 +215,7 @@ class ProductResearch:
                                     if "candidate" in schema["properties"]
                                     else 'Esempio struttura: {"packaged":false}.'
                                     if "packaged" in schema["properties"]
-                                    else 'Esempio struttura: {"category_id":null}.'
+                                    else 'Esempio struttura: {"category_id":null,"kind":"unknown","generic":false}.'
                                     if "category_id" in schema["properties"]
                                     else 'Esempio struttura: {"illustrations":[{"product_id":1,"illustration":"milk"}]}.'
                                     if "illustrations" in schema["properties"]
