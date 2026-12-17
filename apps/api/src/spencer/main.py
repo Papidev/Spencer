@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from spencer import activity
 from spencer.database import (
     CATEGORIES,
     Alias,
@@ -104,6 +105,10 @@ def create_app(directory: Path | None = None, research: ProductResearch | None =
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/api/activity")
+    def activity_log(after: int = 0) -> list[dict[str, Any]]:
+        return activity.since(after)
 
     @app.get("/api/state")
     def state(session: Database) -> dict[str, Any]:
