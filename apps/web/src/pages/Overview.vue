@@ -20,12 +20,6 @@ const {
   monthlyOption,
   selectedMonth,
   receiptsOption,
-  receiptCategoriesOption,
-  receiptsTrendOption,
-  productChoices,
-  trendProductId,
-  selectedTrendProduct,
-  productTrendOption,
 } = useOverview();
 </script>
 
@@ -79,7 +73,9 @@ const {
           <div>
             <h2>Esborso mensile</h2>
           </div>
-          <span class="tag">Mensile</span>
+          <RouterLink to="/grafici" class="text-link"
+            >Tutti i grafici <ArrowRight :size="15"
+          /></RouterLink>
         </div>
         <Chart
           :option="monthlyOption"
@@ -146,49 +142,6 @@ const {
         </p>
       </section>
     </div>
-    <div class="dashboard-grid">
-      <section class="panel">
-        <div class="panel-heading"><h2>Categorie per scontrino</h2></div>
-        <Chart
-          :option="receiptCategoriesOption"
-          label="Spesa per categoria in ogni scontrino"
-        />
-      </section>
-      <section class="panel">
-        <div class="panel-heading"><h2>Andamento della spesa</h2></div>
-        <Chart
-          :option="receiptsTrendOption"
-          label="Esborso per scontrino nel tempo"
-        />
-      </section>
-    </div>
-    <section class="panel">
-      <div class="panel-heading">
-        <h2>Andamento per prodotto</h2>
-        <label class="period-select"
-          ><span class="visually-hidden">Prodotto</span
-          ><select
-            :value="trendProductId"
-            @change="
-              selectedTrendProduct = Number(
-                ($event.target as HTMLSelectElement).value,
-              )
-            "
-          >
-            <option v-for="p in productChoices" :key="p.id" :value="p.id">
-              {{ p.name }}
-            </option>
-          </select></label
-        >
-      </div>
-      <Chart
-        :option="productTrendOption"
-        label="Spesa per il prodotto selezionato in ogni scontrino"
-      />
-      <p class="panel-footnote">
-        Importo speso per scontrino in cui compare il prodotto.
-      </p>
-    </section>
     <div class="dashboard-grid bottom-grid">
       <section class="panel">
         <div class="panel-heading">

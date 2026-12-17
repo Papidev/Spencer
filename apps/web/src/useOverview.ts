@@ -250,7 +250,7 @@ export const useOverview = () => {
         {
           name: "Spesa",
           type: "line",
-          smooth: true,
+          symbolSize: 8,
           itemStyle: { color: "#4f9a7e" },
           data: list.map((r) => byReceipt.get(r.id)),
         },
