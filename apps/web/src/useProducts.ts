@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import { useSpending } from "./store";
 import { money, dateLabel } from "./api";
 import type { Product } from "./types";
+import { productWork } from "./useProductSearch";
 
 export const productKindLabels = {
   fixed: "Formato fisso",
@@ -15,6 +16,7 @@ export const useProducts = () => {
   const category = ref("all");
   const kind = ref<"all" | NonNullable<Product["kind"]>>("all");
   const knownOnly = ref(false);
+  const processing = ref(false);
   const order = ref("spending");
   const sortColumns = [
     { key: "name", label: "Prodotto" },
@@ -48,7 +50,8 @@ export const useProducts = () => {
           (category.value === "all" ||
             String(product.category_id) === category.value) &&
           (kind.value === "all" || (product.kind ?? "unknown") === kind.value) &&
-          (!knownOnly.value || Boolean(product.source_url)),
+          (!knownOnly.value || Boolean(product.source_url)) &&
+          (!processing.value || productWork(product).length > 0),
       )
       .map((product) => {
         const lines = purchases.value.filter(
@@ -174,6 +177,7 @@ export const useProducts = () => {
     category,
     kind,
     knownOnly,
+    processing,
     order,
     sortColumns,
     sortBy,

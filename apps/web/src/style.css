@@ -1219,6 +1219,10 @@ input::placeholder {
 .search-progress {
   justify-content: space-between;
   color: var(--muted);
+  text-decoration: none;
+}
+.background-work:hover {
+  color: inherit;
 }
 .checkbox-label {
   display: flex;
@@ -1365,4 +1369,5 @@ input::placeholder {
   padding: 12px;
   font-size: 0.8rem;
   color: var(--muted);
+  text-decoration: none;
 }
