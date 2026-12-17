@@ -41,7 +41,7 @@ ollama pull qwen3.5:9b
 pnpm dev
 ```
 
-`pnpm dev` runs `pnpm search:start` first; if the search service cannot start, the app still starts without product research. `search:start` launches Docker Desktop on macOS if it is not running, generates a local instance secret and starts the pinned SearXNG container on [localhost:8088](http://127.0.0.1:8088). Stop it with `pnpm search:stop`. The container is bound only to localhost; it is not configured as a public search service.
+`pnpm dev` runs `pnpm search:start` first; if the search service cannot start, the app still starts without product research. With `SPENCER_ENRICHMENT_ENABLED=false`, Docker and the search service are not started. `search:start` launches Docker Desktop on macOS if it is not running, generates a local instance secret and starts the pinned SearXNG container on [localhost:8088](http://127.0.0.1:8088). Stop it with `pnpm search:stop`. The container is bound only to localhost; it is not configured as a public search service.
 
 Category classification also runs independently through local Ollama, using the original receipt descriptions and your existing category list. It does not use keyword rules or require web search or exact product identification. New and existing uncategorized products are processed in the background. Existing categories and manual category corrections, including an explicitly empty category, are preserved. Insufficient descriptions can remain uncategorized; assigning a category does not confirm product identity. Classification failures retry up to three times and resume after restart. Disabling enrichment also disables category classification.
 

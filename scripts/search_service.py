@@ -20,6 +20,10 @@ command = (
     else ["stop", "search"]
 )
 
+if command[0] == "up" and os.environ.get("SPENCER_ENRICHMENT_ENABLED", "true").lower() != "true":
+    print("Product research is disabled; not starting the search service.")
+    sys.exit()
+
 if command[0] == "up" and not docker_ready() and sys.platform == "darwin":
     print("Starting Docker Desktop...", flush=True)
     subprocess.run(["open", "-a", "Docker"], check=True)
