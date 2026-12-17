@@ -401,11 +401,16 @@ class ProductResearch:
             candidates.append(candidate)
             if len(candidates) == 5:
                 break
-        activity.log(f"«{name}»: letti {len(candidates)} risultati, chiedo al modello quale scegliere")
         if not candidates:
-            if data.get("unresponsive_engines"):
+            engines = ", ".join(
+                f"{engine[0]} ({engine[1]})" for engine in data.get("unresponsive_engines", [])
+            )
+            if engines:
+                activity.log(f"«{name}»: 0 risultati, motori non raggiungibili: {engines}", "warn")
                 raise SearchUnavailable("I motori di ricerca non sono disponibili. Riproveremo.")
+            activity.log(f"«{name}»: 0 risultati")
             return None
+        activity.log(f"«{name}»: letti {len(candidates)} risultati, chiedo al modello quale scegliere")
         match = ProductMatch.model_validate_json(
             await self.chat(
                 "Seleziona l'indice (da 0) del candidato più compatibile con le descrizioni. "
@@ -581,6 +586,6 @@ class EnrichmentWorker:
                 logger.exception("Product worker failed")
                 worked = False
             try:
-                await asyncio.wait_for(self.wake.wait(), timeout=8 if worked else 10)
+                await asyncio.wait_for(self.wake.wait(), timeout=20 if worked else 10)
             except TimeoutError:
                 pass

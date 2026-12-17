@@ -4,6 +4,12 @@ use_default_settings:
       - duckduckgo
       - bing
       - brave
+      - yahoo
+engines:
+  - name: bing
+    disabled: false
+  - name: yahoo
+    disabled: false
 search:
   formats:
     - html
