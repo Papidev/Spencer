@@ -104,3 +104,22 @@ def test_batch_respects_product_ids_and_name_corrections_during_inference(
     assert [product["illustration"] for product in products] == ["", "pasta", "bread"]
     assert products[0]["name"] == "Succo di mela"
     engine.dispose()
+
+
+def test_unreachable_ollama_pauses_illustrations_without_spending_attempts(
+    client: TestClient, receipt_pdf: bytes, tmp_path: Path
+) -> None:
+    client.post("/api/receipts", files={"file": ("test.pdf", receipt_pdf)})
+    engine = database_engine(tmp_path)
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    worker = IllustrationWorker(
+        engine, ProductResearch(httpx.AsyncClient(transport=httpx.MockTransport(refuse)))
+    )
+    assert asyncio.run(worker.run_once()) is False
+    assert asyncio.run(worker.run_once()) is False  # paused
+    with Session(engine) as session:
+        assert all(p.illustration_attempts == 0 for p in session.query(Product))
+    engine.dispose()

@@ -211,3 +211,23 @@ def test_generic_label_with_category_is_confirmed_automatically(
     assert product["confirmation"] == ("automatic" if confirmed else "")
     assert product["name"] == "LATTE TEST 1L"
     engine.dispose()
+
+
+def test_unreachable_ollama_pauses_classification_without_spending_attempts(
+    client: TestClient, receipt_pdf: bytes, tmp_path: Path
+) -> None:
+    client.post("/api/receipts", files={"file": ("test.pdf", receipt_pdf)})
+    engine = database_engine(tmp_path)
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    worker = CategoryWorker(
+        engine, ProductResearch(httpx.AsyncClient(transport=httpx.MockTransport(refuse)))
+    )
+    asyncio.run(worker.run_once())
+    assert asyncio.run(worker.run_once()) is False  # paused
+    with Session(engine) as session:
+        assert all(p.category_attempts == 0 for p in session.query(Product))
+        assert all(p.category_status == "pending" for p in session.query(Product))
+    engine.dispose()

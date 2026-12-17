@@ -22,13 +22,10 @@ from sqlalchemy.orm import Session
 from spencer.categorization import CategoryWorker
 from spencer.database import Alias, Category, Product, ProductKind, Purchase
 from spencer.illustrations import IllustrationWorker
+from spencer.offline import OFFLINE, PAUSE_SECONDS, ModelUnavailable, SearchUnavailable
 
 logger = logging.getLogger(__name__)
 DETAIL_FIELDS = ("name", "brand", "pack_size", "image_url", "category_id", "kind")
-
-
-class SearchUnavailable(Exception):
-    pass
 
 
 class SearchQuery(BaseModel):
@@ -177,7 +174,7 @@ class ProductResearch:
             or model.get("remote_model")
             or "cloud" in self.model
         ):
-            raise SearchUnavailable("Il modello Ollama locale non è disponibile.")
+            raise ModelUnavailable("Il modello Ollama locale non è disponibile.")
         async with self.model_lock:
             response = await self.client.post(
                 f"{self.ollama_url}/api/chat",
@@ -455,6 +452,7 @@ class EnrichmentWorker:
         self.wake = asyncio.Event()
         self.categories = CategoryWorker(engine, research)
         self.illustrations = IllustrationWorker(engine, research)
+        self.paused_until = 0.0
 
     def resume(self) -> None:
         self.categories.resume()
@@ -471,6 +469,8 @@ class EnrichmentWorker:
             session.commit()
 
     async def run_once(self) -> bool:
+        if time.time() < self.paused_until:
+            return False
         with Session(self.engine) as session:
             product = session.scalar(
                 select(Product)
@@ -499,8 +499,15 @@ class EnrichmentWorker:
             session.commit()
         result = None
         error = ""
+        offline = False
         try:
             result = await self.research.research(labels, categories)
+        except OFFLINE:
+            # Ollama or SearXNG is not running, or the model is missing: pause the
+            # queue instead of burning every product's retry budget on a hopeless search.
+            logger.warning("Local services unavailable; pausing product search for 60s")
+            self.paused_until = time.time() + PAUSE_SECONDS
+            offline = True
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError, SearchUnavailable):
             logger.warning("Product search failed for product %s", product_id, exc_info=False)
             error = "Ricerca non riuscita. Controlla Ollama e il servizio di ricerca e riprova."
@@ -510,6 +517,11 @@ class EnrichmentWorker:
             product = session.get(Product, product_id)
             if product is None or product.search_revision != revision:
                 return True
+            if offline:
+                product.search_status = "pending"
+                product.search_attempts -= 1
+                session.commit()
+                return False
             if error:
                 product.search_error = error
                 product.search_status = "retry" if product.search_attempts < 3 else "failed"

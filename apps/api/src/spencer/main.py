@@ -31,10 +31,10 @@ from spencer.enrichment import (
     DETAIL_FIELDS,
     EnrichmentWorker,
     ProductResearch,
-    SearchUnavailable,
     image_media_type,
     public_url,
 )
+from spencer.offline import SearchUnavailable
 from spencer.parser import ReceiptError, parse_pdf
 
 
