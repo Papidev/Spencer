@@ -12,7 +12,7 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -312,7 +312,11 @@ def create_app(directory: Path | None = None, research: ProductResearch | None =
         count = 0
         for product in session.scalars(
             select(Product).where(
-                Product.search_status.in_(("idle", "failed")),
+                or_(
+                    Product.search_status.in_(("idle", "failed")),
+                    # Earlier searches did not fall back to image search.
+                    (Product.search_status == "matched") & (Product.image_url == ""),
+                ),
                 Product.id.in_(
                     select(Alias.product_id).join(Purchase, Purchase.alias_id == Alias.id)
                 ),
