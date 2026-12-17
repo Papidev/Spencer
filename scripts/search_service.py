@@ -21,7 +21,7 @@ command = (
 )
 
 if command[0] == "up" and not docker_ready() and sys.platform == "darwin":
-    print("Starting Docker Desktop...")
+    print("Starting Docker Desktop...", flush=True)
     subprocess.run(["open", "-a", "Docker"], check=True)
     deadline = time.time() + 120
     while not docker_ready():

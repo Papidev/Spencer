@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@10.20.0",
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "pnpm search:start; turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
     "check": "turbo run check",
