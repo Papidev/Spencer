@@ -167,7 +167,15 @@ export const useProducts = () => {
             })),
           },
         ]
-      : [],
+      : [
+          {
+            name: "Spesa",
+            type: "bar",
+            barMaxWidth: 42,
+            itemStyle: { color: "#4f9a7e", borderRadius: [5, 5, 0, 0] },
+            data: history.value.map((entry) => (entry.verified ? entry.net / 100 : null)),
+          },
+        ],
   }));
 
   return {

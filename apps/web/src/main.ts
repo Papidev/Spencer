@@ -10,6 +10,7 @@ const router = createRouter({
     { path: "/grafici", component: () => import("./pages/Charts.vue") },
     { path: "/scontrini", component: () => import("./pages/Receipts.vue") },
     { path: "/prodotti", component: () => import("./pages/Products.vue") },
+    { path: "/prodotti/:id", component: () => import("./pages/Product.vue") },
     { path: "/da-rivedere", component: () => import("./pages/Review.vue") },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],

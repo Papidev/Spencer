@@ -168,7 +168,7 @@ const {
               >
                 <td>
                   <RouterLink
-                    :to="`/prodotti?prodotto=${product.id}`"
+                    :to="`/prodotti/${product.id}`"
                     class="product-link"
                     ><span class="rank">{{
                       String(index + 1).padStart(2, "0")

@@ -47,7 +47,9 @@ const monthLabel = (month: string, format: "long" | "short" = "long") =>
   <section class="panel chart-panel">
     <div class="panel-heading">
       <h2>Andamento prezzi per prodotto</h2>
-      <span v-if="selectedProduct" class="tag">{{ selectedProduct.name }}</span>
+      <RouterLink v-if="selectedProduct" class="text-button" :to="`/prodotti/${selectedProduct.id}`"
+        >Scheda di {{ selectedProduct.name }} →</RouterLink
+      >
     </div>
     <div class="product-trend">
       <div class="product-picker">

@@ -2,10 +2,9 @@
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Search, Pencil, Package } from "lucide-vue-next";
-import { dateLabel, money } from "../api";
+import { money } from "../api";
 import { productKindLabels, useProducts } from "../useProducts";
 import ProductEditor from "../components/ProductEditor.vue";
-import Chart from "../components/Chart.vue";
 import ProductIdentity from "../components/ProductIdentity.vue";
 import { productSearchLabel, productWork, useProductSearch } from "../useProductSearch";
 
@@ -20,23 +19,11 @@ const {
   order,
   sortColumns,
   sortBy,
-  selected,
-  selectedProduct,
-  comparable,
   rows,
-  history,
-  option,
 } = useProducts();
 const route = useRoute();
 const editing = ref<number | null>(null);
 const { waiting, categorizing, available, unidentified, search: searchDetails, busy } = useProductSearch();
-watch(
-  () => route.query.prodotto,
-  (value) => {
-    selected.value = Number(value) || null;
-  },
-  { immediate: true },
-);
 watch(
   () => route.query.lavorazione,
   (value) => {
@@ -105,65 +92,6 @@ watch(
   <label class="checkbox-label">
     <input v-model="processing" type="checkbox" />Solo prodotti in elaborazione
   </label>
-  <section v-if="selected && history.length" class="panel product-history">
-    <div class="panel-heading">
-      <div>
-        <h2>{{ selectedProduct?.name }}</h2>
-      </div>
-      <button class="text-button" @click="selected = null">Chiudi</button>
-    </div>
-    <Chart
-      v-if="comparable"
-      :option="option"
-      label="Prezzi pagati: acquisti a prezzo pieno e in promozione"
-    />
-    <p v-if="comparable" class="panel-footnote">
-      Prezzo medio per riga, esclusi buoni e benefici sullo scontrino. “Prezzo
-      pieno” indica che non è riportato uno sconto sul prodotto. Verifica che
-      formato e quantità siano gli stessi; non è un confronto al kg o al litro.
-    </p>
-    <p v-else class="panel-footnote">
-      {{ selectedProduct?.kind === "variable_weight"
-        ? "Prodotto a peso variabile: le confezioni possono avere quantità diverse. La spesa degli acquisti non è un confronto dei prezzi."
-        : "Tipo di prodotto da determinare: il confronto dei prezzi sarà disponibile dopo la conferma di un formato fisso." }}
-      Importi esclusi buoni e benefici sullo scontrino.
-    </p>
-    <div class="table-wrap">
-      <table aria-label="Storico acquisti del prodotto">
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th>Acquisto</th>
-            <th>Righe</th>
-            <th class="align-right">{{ comparable ? "Prezzo pagato per riga" : "Spesa acquisti" }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="entry in history" :key="entry.id">
-            <td>{{ dateLabel(entry.date) }}</td>
-            <td>
-              <span
-                class="status-badge"
-                :class="entry.promotional ? 'promotion' : 'full-price'"
-                >{{
-                  entry.promotional ? "In promozione" : "Prezzo pieno"
-                }}</span
-              >
-            </td>
-            <td>{{ entry.count }}</td>
-            <td class="align-right number">
-              <template v-if="entry.verified"
-                ><del v-if="entry.promotional" class="original-price">{{
-                  money(comparable ? entry.gross / entry.count : entry.gross)
-                }}</del
-                >{{ money(comparable ? entry.net / entry.count : entry.net) }}</template
-              ><span v-else>Da verificare</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
   <section class="panel">
     <div class="table-wrap">
       <table class="products-table" aria-label="Prodotti">
@@ -186,10 +114,10 @@ watch(
         <tbody>
           <tr v-for="product in rows" :key="product.id">
             <td>
-              <button class="table-button" @click="selected = product.id">
+              <RouterLink class="table-button" :to="`/prodotti/${product.id}`">
                 <ProductIdentity :product="product" :original="state.aliases.filter((alias) => alias.product_id === product.id).map((alias) => alias.label).join(' · ')" />
                 <small>{{ productSearchLabel(product) }}</small>
-              </button>
+              </RouterLink>
               <small v-if="productWork(product).length">{{ productWork(product).join(" · ") }}</small>
               <small v-if="product.search_error && ['retry', 'failed'].includes(product.search_status ?? '')" class="text-error">{{ product.search_error }}</small>
             </td>
