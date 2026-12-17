@@ -1365,4 +1365,8 @@ input::placeholder {
   padding: 12px;
   font-size: 0.8rem;
   color: var(--muted);
+  text-decoration: none;
+}
+.background-work:hover {
+  color: inherit;
 }

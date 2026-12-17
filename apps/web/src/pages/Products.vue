@@ -7,7 +7,7 @@ import { productKindLabels, useProducts } from "../useProducts";
 import ProductEditor from "../components/ProductEditor.vue";
 import Chart from "../components/Chart.vue";
 import ProductIdentity from "../components/ProductIdentity.vue";
-import { productSearchLabel, useProductSearch } from "../useProductSearch";
+import { productSearchLabel, productWork, useProductSearch } from "../useProductSearch";
 
 const {
   state,
@@ -16,6 +16,7 @@ const {
   category,
   kind,
   knownOnly,
+  processing,
   order,
   sortColumns,
   sortBy,
@@ -33,6 +34,13 @@ watch(
   () => route.query.prodotto,
   (value) => {
     selected.value = Number(value) || null;
+  },
+  { immediate: true },
+);
+watch(
+  () => route.query.lavorazione,
+  (value) => {
+    processing.value = value === "1";
   },
   { immediate: true },
 );
@@ -93,6 +101,9 @@ watch(
   </div>
   <label class="checkbox-label">
     <input v-model="knownOnly" type="checkbox" />Solo prodotti conosciuti dall’IA
+  </label>
+  <label class="checkbox-label">
+    <input v-model="processing" type="checkbox" />Solo prodotti in elaborazione
   </label>
   <section v-if="selected && history.length" class="panel product-history">
     <div class="panel-heading">
@@ -179,6 +190,7 @@ watch(
                 <ProductIdentity :product="product" :original="state.aliases.filter((alias) => alias.product_id === product.id).map((alias) => alias.label).join(' · ')" />
                 <small>{{ productSearchLabel(product) }}</small>
               </button>
+              <small v-if="productWork(product).length">{{ productWork(product).join(" · ") }}</small>
               <small v-if="product.search_error && ['retry', 'failed'].includes(product.search_status ?? '')" class="text-error">{{ product.search_error }}</small>
             </td>
             <td data-label="Categoria">

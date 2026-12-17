@@ -21,23 +21,29 @@ export const productSearchLabel = (product: Product) => {
   }
 };
 
+const active = ["pending", "running", "retry"];
+const stateLabel = { pending: "in attesa", running: "in corso", retry: "da riprovare" } as const;
+export const productWork = (product: Product) => {
+  const work: string[] = [];
+  if (active.includes(product.search_status ?? ""))
+    work.push(`Dettagli: ${stateLabel[product.search_status as keyof typeof stateLabel]}`);
+  if (
+    product.category_id === null &&
+    !product.manual_fields?.includes("category_id") &&
+    active.includes(product.category_status ?? "")
+  )
+    work.push(`Categoria: ${stateLabel[product.category_status as keyof typeof stateLabel]}`);
+  if (product.illustration_pending) work.push("Illustrazione: in corso");
+  return work;
+};
+
 export const useProductSearch = () => {
   const { products, mutate, notice, busy } = useSpending();
-  const waiting = computed(() =>
-    products.value.filter((product) =>
-      ["pending", "running", "retry"].includes(product.search_status ?? ""),
-    ).length,
-  );
-  const categorizing = computed(() =>
-    products.value.filter((product) =>
-      product.category_id === null &&
-      !product.manual_fields?.includes("category_id") &&
-      ["pending", "running", "retry"].includes(product.category_status ?? ""),
-    ).length,
-  );
-  const illustrating = computed(
-    () => products.value.filter((product) => product.illustration_pending).length,
-  );
+  const count = (prefix: string) =>
+    computed(() => products.value.filter((p) => productWork(p).some((w) => w.startsWith(prefix))).length);
+  const waiting = count("Dettagli");
+  const categorizing = count("Categoria");
+  const illustrating = count("Illustrazione");
   const available = computed(() =>
     products.value.filter((product) =>
       ["idle", "failed"].includes(product.search_status ?? "idle"),

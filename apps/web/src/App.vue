@@ -51,8 +51,9 @@ onUnmounted(() => clearInterval(polling));
           ></RouterLink
         >
       </nav>
-      <div
+      <RouterLink
         v-if="waiting || categorizing || illustrating"
+        :to="{ path: '/prodotti', query: { lavorazione: '1' } }"
         class="background-work"
         role="status"
       >
@@ -60,7 +61,8 @@ onUnmounted(() => clearInterval(polling));
         <span v-if="waiting">Ricerca dettagli: {{ waiting }}</span>
         <span v-if="categorizing">Categorie: {{ categorizing }}</span>
         <span v-if="illustrating">Illustrazioni: {{ illustrating }}</span>
-      </div>
+        <span>Vedi dettaglio →</span>
+      </RouterLink>
     </aside>
     <div class="main-shell">
       <main>
