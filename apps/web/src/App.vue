@@ -8,8 +8,10 @@ import {
   X,
 } from "lucide-vue-next";
 import { useSpending } from "./store";
+import { useProductSearch } from "./useProductSearch";
 
 const { products, reload, pending, error, notice, loading } = useSpending();
+const { waiting, categorizing, illustrating } = useProductSearch();
 onMounted(reload);
 const polling = setInterval(() => {
   if (
@@ -49,6 +51,16 @@ onUnmounted(() => clearInterval(polling));
           ></RouterLink
         >
       </nav>
+      <div
+        v-if="waiting || categorizing || illustrating"
+        class="background-work"
+        role="status"
+      >
+        <strong>Elaborazione in corso</strong>
+        <span v-if="waiting">Ricerca dettagli: {{ waiting }}</span>
+        <span v-if="categorizing">Categorie: {{ categorizing }}</span>
+        <span v-if="illustrating">Illustrazioni: {{ illustrating }}</span>
+      </div>
     </aside>
     <div class="main-shell">
       <main>
