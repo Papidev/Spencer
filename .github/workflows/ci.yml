@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Shared with all Papidev repositories (Papidev/toolkit): skips documentation-only changes.
+      - id: changes
+        uses: Papidev/toolkit/.github/actions/changed@v1
+
+      - if: steps.changes.outputs.changed == 'true'
+        uses: Papidev/toolkit/.github/actions/setup@v1
+        with:
+          node-version-file: .nvmrc
+
+      - if: steps.changes.outputs.changed == 'true'
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - if: steps.changes.outputs.changed == 'true'
+        run: pnpm lint
+
+      - if: steps.changes.outputs.changed == 'true'
+        run: pnpm check
+
+      - if: steps.changes.outputs.changed == 'true'
+        run: pnpm test
+
+      - if: steps.changes.outputs.changed == 'true'
+        run: pnpm build
