@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import {
   LayoutDashboard,
+  ChartLine,
   ReceiptText,
   Package,
   ListChecks,
@@ -38,6 +39,9 @@ onUnmounted(() => clearInterval(polling));
       <nav aria-label="Navigazione principale">
         <RouterLink to="/" class="nav-link" exact-active-class="active"
           ><LayoutDashboard :size="18" />Panoramica</RouterLink
+        >
+        <RouterLink to="/grafici" class="nav-link" active-class="active"
+          ><ChartLine :size="18" />Grafici</RouterLink
         >
         <RouterLink to="/scontrini" class="nav-link" active-class="active"
           ><ReceiptText :size="18" />Scontrini</RouterLink
