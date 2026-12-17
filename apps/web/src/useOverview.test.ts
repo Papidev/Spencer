@@ -49,3 +49,13 @@ test("overview and monthly chart show actual out-of-pocket spending; visits coun
   overview.period.value = "2026-10";
   expect(overview.paid.value).toBe(0);
 });
+
+test("new charts: category stack per receipt, receipts trend, product trend", async () => {
+  await useSpending().reload();
+  const overview = useOverview();
+  const stack = overview.receiptCategoriesOption.value.series;
+  expect(stack.map((s) => [s.name, s.data])).toEqual([["Non categorizzato", [30]]]);
+  expect(overview.receiptsTrendOption.value.series[0].data).toEqual([8]);
+  expect(overview.trendProductId.value).toBe(1);
+  expect(overview.productTrendOption.value.series[0].data).toEqual([30]);
+});
