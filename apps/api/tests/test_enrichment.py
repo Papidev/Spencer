@@ -28,6 +28,7 @@ def research_client(
     category_id: int | None = 1,
     image_url: str = "https://93.184.216.34/latte.jpg",
     on_selection: Callable[[], object] | None = None,
+    found_image: str = "",
 ) -> ProductResearch:
     def respond(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/tags":
@@ -61,6 +62,10 @@ def research_client(
         if request.url.path == "/search":
             if unavailable:
                 return httpx.Response(503)
+            if request.url.params.get("categories") == "images":
+                return httpx.Response(
+                    200, json={"results": [{"img_src": "http://127.0.0.1/x.jpg"}, {"img_src": found_image}]}
+                )
             return httpx.Response(
                 200,
                 json={
@@ -256,6 +261,16 @@ def test_unsupported_pack_size_and_generic_sharing_image_are_discarded() -> None
     assert result["pack_size"] == ""
     assert result["kind"] == "unknown"
     assert result["image_url"] == ""
+
+
+def test_missing_page_photo_falls_back_to_public_image_search_result() -> None:
+    result = asyncio.run(
+        research_client(image_url="", found_image="https://93.184.216.34/foto.jpg").research(
+            ["LATTE TEST"], {1: "Latticini"}
+        )
+    )
+    assert result is not None
+    assert result["image_url"] == "https://93.184.216.34/foto.jpg"
 
 
 @pytest.mark.parametrize(

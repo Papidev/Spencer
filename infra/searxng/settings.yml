@@ -1,14 +1,26 @@
 use_default_settings:
   engines:
+    # DuckDuckGo and Google answer automated searches with a CAPTCHA or 403, so they are left out.
     keep_only:
-      - duckduckgo
       - bing
       - brave
       - yahoo
+      - yandex
+      - mojeek
+      - bing images
+      - brave.images
+      - yandex images
 engines:
   - name: bing
     disabled: false
   - name: yahoo
+    disabled: false
+  - name: yandex
+    disabled: false
+  - name: mojeek
+    disabled: false
+    inactive: false
+  - name: yandex images
     disabled: false
 search:
   formats:
