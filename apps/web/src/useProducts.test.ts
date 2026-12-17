@@ -168,11 +168,11 @@ test.each(["unknown", "variable_weight", undefined] as const)(
     const products = useProducts();
     products.selected.value = 1;
     expect(products.comparable.value).toBe(false);
-    expect(products.option.value.series).toEqual([]);
+    expect(products.option.value.series).toMatchObject([{ name: "Spesa", type: "bar" }]);
     expect(products.history.value.map((entry) => entry.net)).toEqual([402, 159]);
     expect(products.rows.value.find((product) => product.id === 1)?.amount).toBe(561);
     useSpending().state.value.products[0].kind = "fixed";
     expect(products.comparable.value).toBe(true);
-    expect(products.option.value.series).toHaveLength(1);
+    expect(products.option.value.series).toMatchObject([{ name: "Prezzo pagato" }]);
   },
 );
